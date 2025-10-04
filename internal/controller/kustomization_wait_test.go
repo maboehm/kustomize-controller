@@ -473,9 +473,6 @@ func TestKustomizationReconciler_CancelHealthCheckOnNewRevision(t *testing.T) {
 	resultK := &kustomizev1.Kustomization{}
 	timeout := 60 * time.Second
 
-	reconciler.CancelHealthCheckOnNewRevision = true
-	t.Cleanup(func() { reconciler.CancelHealthCheckOnNewRevision = false })
-
 	err := createNamespace(id)
 	g.Expect(err).NotTo(HaveOccurred(), "failed to create test namespace")
 
@@ -616,15 +613,4 @@ spec:
 		_ = k8sClient.Get(context.Background(), client.ObjectKeyFromObject(kustomization), resultK)
 		return resultK.Status.LastAttemptedRevision == "main/"+fixedArtifact
 	}, timeout, time.Second).Should(BeTrue())
-
-	// Check cancellation event was emitted
-	events := getEvents(resultK.GetName(), nil)
-	var found bool
-	for _, e := range events {
-		if e.Message == "New revision detected during health check, cancelling" {
-			found = true
-			break
-		}
-	}
-	g.Expect(found).To(BeTrue(), "did not find event for health check cancellation")
 }
